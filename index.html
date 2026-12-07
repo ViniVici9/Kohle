@@ -156,6 +156,35 @@
   .pill { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); color: var(--text-secondary); }
   .empty { padding: 30px; text-align: center; color: var(--text-secondary); }
 
+  /* Angezeigte Informationen */
+  .fmtbox { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+  .fmtbox h3 { font-size: 14px; margin: 0 0 8px; }
+  .fieldlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 16px; }
+  .fieldlist label { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; cursor: pointer; }
+  .fieldlist .sample { color: var(--text-secondary); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+  .fmtpreview { margin-top: 8px; font-size: 12px; color: var(--text-secondary); }
+  .fmtpreview div { padding: 2px 0; border-top: 1px dashed var(--border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  button.more { background: none; border: 0; color: var(--accent); cursor: pointer; font: inherit; font-size: 12px; padding: 0 0 0 6px; }
+  tr.details td { background: var(--surface-2); font-size: 12px; }
+  .kv { display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; }
+  .kv b { font-weight: 600; color: var(--text-secondary); }
+
+  /* Monats-/Jahrestabelle */
+  .tblwrap { overflow-x: auto; }
+  table.mt { border-collapse: separate; border-spacing: 0; min-width: 100%; }
+  table.mt th, table.mt td { padding: 6px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  table.mt th { text-align: right; }
+  table.mt th:first-child, table.mt td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface-1); z-index: 1; }
+  table.mt td.v { text-align: right; cursor: pointer; }
+  table.mt td.v:hover { outline: 2px solid var(--accent); outline-offset: -2px; }
+  table.mt td.z { color: var(--text-secondary); text-align: right; }
+  table.mt td.tot, table.mt th.tot { font-weight: 650; text-align: right; }
+  table.mt td.avg, table.mt th.avg { border-right: 1px solid var(--border); text-align: right; }
+  table.mt td.avg, table.mt th.avg { color: var(--text-secondary); }
+  table.mt tr.sum td { font-weight: 650; border-top: 2px solid var(--text-secondary); }
+  table.mt tr.inc td { color: var(--text-secondary); }
+  table.mt tr.inc td:first-child, table.mt tr.sum td:first-child { font-weight: 650; }
+
   /* Sync-Leiste */
   .syncbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--surface-1);
              border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; margin-bottom: 16px; font-size: 13px; }
@@ -189,10 +218,17 @@
     #tx td:nth-child(1) { font-size: 12px; color: var(--text-secondary); }
     #tx td:nth-child(4) { grid-column: 1 / 2; }
     #tx td:nth-child(5) { grid-column: 2; text-align: right; }
+    #tx tr.details { display: block; padding: 0; }
+    #tx tr.details td { display: block; padding: 10px; border-radius: 8px; }
+    .kv { grid-template-columns: 1fr; gap: 0; }
+    .kv span { margin-bottom: 4px; }
     #tx .row input[type=search] { min-width: 0 !important; width: 100%; }
-    #tx .row select { flex: 1; min-width: 0; }
+    #tx .row select { flex: 1 1 28%; min-width: 0; }
+    #txDisplayBtn { flex-basis: 100%; }
     #topMerchants td, #topMerchants th { padding: 6px 4px; font-size: 13px; }
     .grid-2 { gap: 0; }
+    table.mt th, table.mt td { padding: 6px 8px; font-size: 13px; }
+    table.mt th:first-child, table.mt td:first-child { max-width: 118px; overflow: hidden; text-overflow: ellipsis; }
     input[type=text], input[type=search], select { font-size: 16px; } /* verhindert Zoom auf iPhone */
   }
 </style>
@@ -203,6 +239,7 @@
   <span class="lock">🔒 Keine Datenübertragung – deine Daten liegen nur in deiner eigenen Datei</span>
   <nav>
     <button data-tab="overview" class="active">Übersicht</button>
+    <button data-tab="table">Monate &amp; Jahre</button>
     <button data-tab="tx">Transaktionen</button>
     <button data-tab="rules">Kategorien &amp; Regeln</button>
     <button data-tab="import">Import &amp; Daten</button>
@@ -222,6 +259,7 @@
   <section id="overview" class="panel active">
     <div class="row" style="margin-bottom:16px">
       <label>Zeitraum <select id="periodSel"></select></label>
+      <select id="periodAcc" title="Konto"></select>
       <span class="muted" id="periodInfo"></span>
     </div>
     <div class="kpis" id="kpis"></div>
@@ -246,6 +284,24 @@
     </div>
   </section>
 
+  <!-- MONATE & JAHRE -->
+  <section id="table" class="panel">
+    <div class="card">
+      <div class="row" style="margin-bottom:14px">
+        <select id="tblView">
+          <option value="month">Pro Monat</option>
+          <option value="year">Pro Jahr</option>
+        </select>
+        <select id="tblYear"></select>
+        <select id="tblAcc" title="Konto"></select>
+        <label style="font-size:13px"><input type="checkbox" id="tblIncome" checked> Einnahmen &amp; Saldo anzeigen</label>
+        <button class="btn" id="tblCsv">Als CSV exportieren</button>
+      </div>
+      <div class="muted" style="font-size:12px;margin:-6px 0 10px">Ausgaben in CHF. Je dunkler ein Feld, desto höher der Betrag. Ein Klick auf einen Betrag zeigt die Buchungen dazu.</div>
+      <div class="tblwrap" id="tblHost"></div>
+    </div>
+  </section>
+
   <!-- TRANSAKTIONEN -->
   <section id="tx" class="panel">
     <div class="card">
@@ -253,11 +309,13 @@
         <input type="search" id="txSearch" placeholder="Suchen …" style="min-width:220px">
         <select id="txCat"></select>
         <select id="txMonth"></select>
+        <select id="txAcc" title="Konto"></select>
         <select id="txSign">
           <option value="">Alle Beträge</option>
           <option value="neg">Nur Belastungen</option>
           <option value="pos">Nur Gutschriften</option>
         </select>
+        <button class="btn" id="txDisplayBtn" title="Wählen, welche Informationen im Text angezeigt werden">Angezeigte Infos …</button>
         <span class="muted" id="txCount"></span>
       </div>
       <div style="overflow-x:auto">
@@ -271,6 +329,25 @@
 
   <!-- REGELN -->
   <section id="rules" class="panel">
+    <div class="card">
+      <h2>Konten</h2>
+      <p class="muted" style="margin-top:-6px">Beim Import wählst du das Konto. Auf einem <b>weiteren Konto</b> gelten alle Eingänge automatisch als neutral (Umbuchung), weil sie vom Gehaltskonto kommen. Den passenden Ausgang auf dem Gehaltskonto stellst du einmal auf „Umbuchung“ und speicherst ihn als Regel, dann klappt es künftig automatisch.</p>
+      <div class="grid-2">
+        <div>
+          <table><thead><tr><th>Name</th><th>Art</th><th class="num">Buchungen</th><th></th></tr></thead><tbody id="accBody"></tbody></table>
+          <div class="row" style="margin-top:12px">
+            <input type="text" id="newAccName" placeholder="Neues Konto, z. B. Kreditkarte">
+            <select id="newAccRole"><option value="haupt">Gehaltskonto – Eingänge = Einnahmen</option><option value="zweit" selected>Weiteres Konto – Eingänge neutral</option></select>
+            <button class="btn" id="addAcc">Hinzufügen</button>
+          </div>
+        </div>
+        <div>
+          <b style="font-size:13px">Importierte Dateien zuordnen</b>
+          <p class="muted" style="font-size:12px;margin:2px 0 8px">Für Daten, die vor dieser Version importiert wurden: wähle pro Datei das richtige Konto.</p>
+          <div style="max-height:260px;overflow:auto"><table><thead><tr><th>Datei</th><th class="num">Buchungen</th><th>Konto</th></tr></thead><tbody id="srcBody"></tbody></table></div>
+        </div>
+      </div>
+    </div>
     <div class="grid-2">
       <div class="card">
         <h2>Kategorien</h2>
@@ -314,6 +391,11 @@
       </div>
       <div id="importLog" style="margin-top:14px"></div>
     </div>
+    <div class="card" id="displayCard">
+      <h2>Angezeigte Informationen</h2>
+      <p class="muted" style="margin-top:-6px">Beim Import werden immer <b>alle</b> Spalten gespeichert. Hier wählst du je Bank bzw. Dateiformat, welche davon im Buchungstext erscheinen. Die automatische Kategorisierung und die Suche verwenden denselben Text.</p>
+      <div id="displayFormats"></div>
+    </div>
     <div class="card">
       <h2>Datendatei in MEGA (PC ↔ Handy)</h2>
       <div id="syncHelp" class="muted" style="margin-top:-6px"></div>
@@ -337,6 +419,10 @@
 <dialog id="mapDlg">
   <h3>Spalten zuordnen: <span id="mapFile"></span></h3>
   <p class="muted" style="margin-top:0">Die Spalten wurden automatisch erkannt. Bitte kurz prüfen. Die Zuordnung wird für Dateien mit gleichem Aufbau gespeichert.</p>
+  <div class="row" style="margin-bottom:12px;padding:10px 12px;background:var(--surface-2);border-radius:8px">
+    <label><b>Konto</b> <select id="mapAccount"></select></label>
+    <span class="muted" style="font-size:12px" id="mapAccountHint"></span>
+  </div>
   <div class="row">
     <label>Datum <select id="mapDate"></select></label>
     <label>Betrag (±) <select id="mapAmount"></select></label>
@@ -344,12 +430,24 @@
     <label>Belastung <select id="mapDebit"></select></label>
     <label>Gutschrift <select id="mapCredit"></select></label>
   </div>
-  <div style="margin-top:10px"><b>Buchungstext</b> (mehrere möglich):<div id="mapDesc" class="row" style="margin-top:6px;gap:14px"></div></div>
+  <div style="margin-top:10px"><b>Angezeigter Buchungstext</b> – alle Spalten werden importiert, hier wählst du nur, was angezeigt wird (später jederzeit änderbar unter „Import &amp; Daten“):<div id="mapDesc" class="row" style="margin-top:6px;gap:14px"></div></div>
   <label style="display:block;margin-top:10px"><input type="checkbox" id="mapInvert"> Vorzeichen umkehren (falls Ausgaben positiv angezeigt werden, z. B. Kreditkarten-Abrechnungen)</label>
   <div class="maptable"><table id="mapPreview"></table></div>
   <div class="row" style="justify-content:flex-end">
     <button class="btn" id="mapCancel">Abbrechen</button>
     <button class="btn primary" id="mapOk">Importieren</button>
+  </div>
+</dialog>
+
+<!-- Konto wählen beim Import -->
+<dialog id="accDlg" style="max-width:520px">
+  <h3>Zu welchem Konto gehört diese Datei?</h3>
+  <p class="muted" style="margin-top:0"><b id="accDlgFile"></b> · <span id="accDlgCount"></span></p>
+  <div id="accDlgList" style="display:grid;gap:8px"></div>
+  <p class="muted" style="font-size:12px">Konten kannst du unter „Kategorien &amp; Regeln“ umbenennen oder ergänzen.</p>
+  <div class="row" style="justify-content:flex-end">
+    <button class="btn" id="accDlgCancel">Abbrechen</button>
+    <button class="btn primary" id="accDlgOk">Importieren</button>
   </div>
 </dialog>
 
@@ -412,6 +510,26 @@ const DEFAULT_RULES = Object.entries(DEFAULT_RULES_RAW).flatMap(([cat, kws]) =>
    Speicher (nur localStorage dieses Browsers)
    =================================================================== */
 const STORE_KEY = "finanzuebersicht_v1";
+
+/* Konten: "haupt" = Konto mit dem Lohn; "zweit" = weiteres Konto, dessen Eingänge
+   (Überträge vom Hauptkonto) automatisch neutral sind. */
+const DEFAULT_ACCOUNTS = [
+  { id: "k1", name: "Gehaltskonto", role: "haupt" },
+  { id: "k2", name: "Zweitkonto", role: "zweit" }
+];
+const ROLE_LABEL = { haupt: "Gehaltskonto (Eingänge zählen als Einnahmen)", zweit: "Weiteres Konto (Eingänge sind neutral)" };
+function migrateAccounts(s) {
+  if (!Array.isArray(s.accounts) || !s.accounts.length) s.accounts = DEFAULT_ACCOUNTS.map(a => ({ ...a }));
+  const first = (s.accounts.find(a => a.role === "haupt") || s.accounts[0]).id;
+  s.transactions.forEach(t => { if (!t.account || !s.accounts.some(a => a.id === t.account)) t.account = first; });
+  return s;
+}
+function accountOf(id) { return state.accounts.find(a => a.id === id) || state.accounts[0]; }
+function neutralCategory() {
+  let c = state.categories.find(c => c.name === "Umbuchung" && c.kind === "neutral") || state.categories.find(c => c.kind === "neutral");
+  if (!c) { c = { name: "Umbuchung", kind: "neutral" }; state.categories.push(c); }
+  return c.name;
+}
 let state = load();
 
 function load() {
@@ -419,15 +537,16 @@ function load() {
     const raw = localStorage.getItem(STORE_KEY);
     if (raw) {
       const s = JSON.parse(raw);
-      s.transactions ||= []; s.rules ||= []; s.categories ||= []; s.mappings ||= {};
-      return s;
+      s.transactions ||= []; s.rules ||= []; s.categories ||= []; s.mappings ||= {}; s.formats ||= {};
+      return migrateAccounts(s);
     }
   } catch (e) { console.warn("Speicher nicht lesbar", e); }
   return freshState();
 }
 function freshState() {
   return { version: 1, transactions: [], rules: DEFAULT_RULES.map(r => ({ ...r })),
-           categories: DEFAULT_CATEGORIES.map(c => ({ ...c })), mappings: {} };
+           categories: DEFAULT_CATEGORIES.map(c => ({ ...c })), mappings: {}, formats: {},
+           accounts: DEFAULT_ACCOUNTS.map(a => ({ ...a })) };
 }
 function save(opts = {}) {
   if (!opts.keepTimestamp) state.updatedAt = new Date().toISOString();
@@ -474,8 +593,8 @@ const Sync = (() => {
 
   function validate(s) {
     if (!s || !Array.isArray(s.transactions) || !Array.isArray(s.categories)) throw new Error("Keine gültige Finanzdaten-Datei");
-    s.rules ||= []; s.mappings ||= {};
-    return s;
+    s.rules ||= []; s.mappings ||= {}; s.formats ||= {};
+    return migrateAccounts(s);
   }
   function applyFileState(s, msg) {
     state = { ...freshState(), ...validate(s) };
@@ -756,7 +875,9 @@ function iso(y, mo, d) {
 /* ===================================================================
    Kategorisierung
    =================================================================== */
-function categorize(desc, amount) {
+function categorize(desc, amount, accountId) {
+  // Eingänge auf einem weiteren Konto = Überträge vom Gehaltskonto → neutral
+  if (amount > 0 && accountId && accountOf(accountId)?.role === "zweit") return neutralCategory();
   const t = " " + normText(desc) + " ";
   let best = null;
   for (const r of state.rules) {
@@ -773,7 +894,7 @@ function recategorizeAll() {
   let changed = 0;
   for (const t of state.transactions) {
     if (t.manual) continue;
-    const c = categorize(t.desc, t.amount);
+    const c = categorize(t.desc, t.amount, t.account);
     if (c !== t.category) { t.category = c; changed++; }
   }
   save();
@@ -793,13 +914,12 @@ async function handleFiles(files) {
   for (const file of files) {
     try {
       const text = await readFileText(file);
-      if (/^\s*<\?xml|<Document[\s>]/.test(text.slice(0, 2000)) && /camt\.05[234]/i.test(text.slice(0, 3000) + text.slice(0, 600))) {
+      if (/^\s*</.test(text)) {
         const rows = parseCamt(text);
-        addTransactions(rows, file.name);
-      } else if (/^\s*</.test(text)) {
-        const rows = parseCamt(text);
-        if (rows.length) addTransactions(rows, file.name);
-        else logImport(file.name, "XML-Format nicht erkannt (erwartet: camt.053 / camt.054).", true);
+        if (!rows.length) { logImport(file.name, "XML-Format nicht erkannt (erwartet: camt.053 / camt.054).", true); continue; }
+        const acc = await chooseAccount(file.name, rowsAccountHint(rows), rows.length);
+        if (!acc) { logImport(file.name, "Import abgebrochen.", true); continue; }
+        addTransactions(rows, file.name, acc);
       } else {
         await importCsv(text, file.name);
       }
@@ -827,31 +947,46 @@ function parseCamt(xmlText) {
                            txt(path(ntry, "ValDt", "Dt")) || txt(path(ntry, "ValDt", "DtTm")));
     const entryInfo = txt(kid(ntry, "AddtlNtryInf"));
     const details = all(ntry, "TxDtls");
-    const describe = (td) => {
-      const parts = [];
-      const tdSign = td && kid(td, "CdtDbtInd") ? (txt(kid(td, "CdtDbtInd")) === "DBIT" ? -1 : 1) : sign;
+    const valuta = txt(path(ntry, "ValDt", "Dt")) || txt(path(ntry, "ValDt", "DtTm"));
+    const bkCode = [txt(path(ntry, "BkTxCd", "Domn", "Cd")), txt(path(ntry, "BkTxCd", "Domn", "Fmly", "Cd")), txt(path(ntry, "BkTxCd", "Domn", "Fmly", "SubFmlyCd")), txt(path(ntry, "BkTxCd", "Prtry", "Cd"))].filter(Boolean).join(" / ");
+    // Alle verfügbaren Informationen einer Buchung sammeln
+    const describe = (td, tdSign) => {
       const party = tdSign < 0 ? ["Cdtr", "Dbtr"] : ["Dbtr", "Cdtr"];
+      let name = "", iban = "";
       for (const p of party) {
         const nm = txt(path(td, "RltdPties", p, "Nm")) || txt(path(td, "RltdPties", p, "Pty", "Nm"));
-        if (nm) { parts.push(nm); break; }
+        if (nm) { name = nm; iban = txt(path(td, "RltdPties", p + "Acct", "Id", "IBAN")); break; }
       }
-      all(td, "Ustrd").forEach(u => parts.push(txt(u)));
-      const addTx = txt(kid(td, "AddtlTxInf")); if (addTx) parts.push(addTx);
-      return parts;
+      const addr = td ? all(path(td, "RltdPties", party[0]) , "AdrLine").map(txt).concat(
+        ["StrtNm", "PstCd", "TwnNm"].map(n => txt(all(path(td, "RltdPties", party[0]), n)[0]))).filter(Boolean).join(", ") : "";
+      return {
+        "Buchungsinfo": entryInfo,
+        "Gegenpartei": name,
+        "Mitteilung": all(td, "Ustrd").map(txt).filter(Boolean).join(" "),
+        "Zusatzinfo": txt(kid(td, "AddtlTxInf")),
+        "Gegenpartei-Adresse": addr,
+        "Gegenpartei-IBAN": iban,
+        "Referenz": txt(all(td, "Ref")[0]) || txt(all(td, "EndToEndId")[0]) || txt(kid(ntry, "AcctSvcrRef")),
+        "Buchungscode": bkCode,
+        "Valuta": valuta && parseDate(valuta) ? fmtDate(parseDate(valuta)) : valuta
+      };
     };
+    const camtRow = (amount, raw) => ({ date, amount, raw: Object.fromEntries(Object.entries(raw).filter(([, v]) => v)), fmt: "camt" });
     if (details.length > 1 && details.every(d => kid(d, "Amt") || path(d, "AmtDtls", "TxAmt", "Amt"))) {
       for (const td of details) {
         const amtEl = kid(td, "Amt") || path(td, "AmtDtls", "TxAmt", "Amt");
         const tdSign = kid(td, "CdtDbtInd") ? (txt(kid(td, "CdtDbtInd")) === "DBIT" ? -1 : 1) : sign;
-        const parts = describe(td);
-        out.push({ date, amount: tdSign * parseFloat(txt(amtEl)), desc: [entryInfo, ...parts].filter(Boolean).join(" · ") });
+        out.push(camtRow(tdSign * parseFloat(txt(amtEl)), describe(td, tdSign)));
       }
     } else {
-      const parts = details.length ? describe(details[0]) : [];
-      out.push({ date, amount: sign * parseFloat(txt(kid(ntry, "Amt"))), desc: [entryInfo, ...parts].filter(Boolean).join(" · ") });
+      out.push(camtRow(sign * parseFloat(txt(kid(ntry, "Amt"))), describe(details[0] || null, sign)));
     }
   }
-  return out.filter(r => r.date && !isNaN(r.amount));
+  const rows = out.filter(r => r.date && !isNaN(r.amount));
+  // Legacy-Text (wie frühere Versionen) für die Duplikaterkennung alter Importe
+  rows.forEach(r => r.legacyDesc = ["Buchungsinfo", "Gegenpartei", "Mitteilung", "Zusatzinfo"].map(k => r.raw[k]).filter(Boolean).join(" · "));
+  ensureFormat("camt", "camt.053 / camt.054 (XML)", CAMT_FIELDS, ["Buchungsinfo", "Gegenpartei", "Mitteilung", "Zusatzinfo"]);
+  return rows;
 }
 
 /* ---------- CSV ---------- */
@@ -958,7 +1093,11 @@ function analyzeCsv(text) {
     if (bi >= 0) desc.push(bi);
   }
   const signature = delim + "|" + header.join("|").toLowerCase();
-  return { header, data, delim, signature, map: { date, amount, debit, credit, desc, invert: false } };
+  // eindeutige Feldnamen (manche Banken haben doppelte Spaltennamen)
+  const cnt = {};
+  const fields = header.map(h => { const b = h.trim() || "Spalte"; cnt[b] = (cnt[b] || 0) + 1; return cnt[b] > 1 ? `${b} (${cnt[b]})` : b; });
+  const fmtId = "csv:" + hashStr(signature);
+  return { header, fields, data, delim, signature, fmtId, map: { date, amount, debit, credit, desc, invert: false } };
 }
 
 function rowsFromCsv(a, map) {
@@ -976,8 +1115,10 @@ function rowsFromCsv(a, map) {
     }
     if (isNaN(amount) || amount === 0) continue;
     if (map.invert) amount = -amount;
-    const desc = map.desc.map(i => r[i]).filter(Boolean).join(" · ").replace(/\s+/g, " ").trim();
-    out.push({ date, amount, desc });
+    const raw = {};
+    a.fields.forEach((f, i) => { const v = (r[i] || "").trim(); if (v) raw[f] = v; });
+    const legacyDesc = map.desc.map(i => r[i]).filter(Boolean).join(" · ").replace(/\s+/g, " ").trim();
+    out.push({ date, amount, raw, legacyDesc, fmt: a.fmtId });
   }
   return out;
 }
@@ -987,13 +1128,22 @@ function importCsv(text, fileName) {
     const a = analyzeCsv(text);
     const saved = state.mappings[a.signature];
     if (saved) {
+      ensureFormat(a.fmtId, fileName, a.fields, saved.desc.map(i => a.fields[i]));
       const rows = rowsFromCsv(a, saved);
-      if (rows.length) { addTransactions(rows, fileName); return resolve(); }
+      if (rows.length) {
+        return chooseAccount(fileName, state.formats[a.fmtId].account, rows.length).then(acc => {
+          if (acc) { state.formats[a.fmtId].account = acc; addTransactions(rows, fileName, acc); }
+          else logImport(fileName, "Import abgebrochen.", true);
+          resolve();
+        });
+      }
     }
     openMapDialog(a, fileName, map => {
       if (map) {
         state.mappings[a.signature] = map;
-        addTransactions(rowsFromCsv(a, map), fileName);
+        ensureFormat(a.fmtId, fileName, a.fields, map.desc.map(i => a.fields[i]), true);
+        state.formats[a.fmtId].account = map.account;
+        addTransactions(rowsFromCsv(a, map), fileName, map.account);
       } else logImport(fileName, "Import abgebrochen.", true);
       resolve();
     });
@@ -1008,22 +1158,27 @@ function openMapDialog(a, fileName, done) {
   $("mapAmount").innerHTML = opts(a.map.amount);
   $("mapDebit").innerHTML = opts(a.map.debit);
   $("mapCredit").innerHTML = opts(a.map.credit);
-  $("mapDesc").innerHTML = a.header.map((h, i) => `<label><input type="checkbox" value="${i}" ${a.map.desc.includes(i) ? "checked" : ""}> ${esc(h)}</label>`).join("");
+  const known = state.formats[a.fmtId];
+  const initDesc = known ? known.display.map(n => a.fields.indexOf(n)).filter(i => i >= 0) : a.map.desc;
+  $("mapDesc").innerHTML = a.header.map((h, i) => `<label><input type="checkbox" value="${i}" ${initDesc.includes(i) ? "checked" : ""}> ${esc(h)}</label>`).join("");
   $("mapInvert").checked = false;
-  const current = () => ({
+  $("mapAccount").innerHTML = accountOptions(state.formats[a.fmtId]?.account || lastAccount());
+  const hint = () => $("mapAccountHint").textContent = accountOf($("mapAccount").value).role === "zweit" ? "Eingänge auf diesem Konto werden automatisch als neutral (Umbuchung) gezählt." : "Eingänge zählen als Einnahmen.";
+  hint();
+  const current = () => ({ account: $("mapAccount").value,
     date: +$("mapDate").value, amount: +$("mapAmount").value, debit: +$("mapDebit").value, credit: +$("mapCredit").value,
     desc: Array.from($("mapDesc").querySelectorAll("input:checked")).map(x => +x.value), invert: $("mapInvert").checked
   });
   const preview = () => {
     const rows = rowsFromCsv(a, current());
     $("mapPreview").innerHTML = `<thead><tr><th>Datum</th><th class="num">Betrag</th><th>Text</th></tr></thead><tbody>` +
-      (rows.slice(0, 8).map(r => `<tr><td>${fmtDate(r.date)}</td><td class="num ${r.amount < 0 ? "neg" : "pos"}">${fmtCHF(r.amount)}</td><td>${esc(r.desc.slice(0, 90))}</td></tr>`).join("") ||
+      (rows.slice(0, 8).map(r => `<tr><td>${fmtDate(r.date)}</td><td class="num ${r.amount < 0 ? "neg" : "pos"}">${fmtCHF(r.amount)}</td><td>${esc(r.legacyDesc.slice(0, 90))}</td></tr>`).join("") ||
       `<tr><td colspan="3" class="muted">Mit dieser Zuordnung werden keine Buchungen erkannt.</td></tr>`) +
       `</tbody><tfoot><tr><td colspan="3" class="muted">${rows.length} Buchungen erkannt</td></tr></tfoot>`;
   };
-  dlg.querySelectorAll("select, input").forEach(el => el.onchange = preview);
+  dlg.querySelectorAll("select, input").forEach(el => el.onchange = () => { preview(); hint(); });
   preview();
-  $("mapOk").onclick = () => { const m = current(); dlg.close(); done(m); };
+  $("mapOk").onclick = () => { const m = current(); localStorage.setItem("finanzuebersicht_lastacc", m.account); dlg.close(); done(m); };
   $("mapCancel").onclick = () => { dlg.close(); done(null); };
   dlg.oncancel = () => done(null);
   dlg.showModal();
@@ -1031,22 +1186,75 @@ function openMapDialog(a, fileName, done) {
 
 /* ---------- Übernehmen & Duplikate erkennen ---------- */
 function txKey(r) { return r.date + "|" + r.amount.toFixed(2) + "|" + normText(r.desc).replace(/[^a-z0-9äöüéèà]/g, "").slice(0, 60); }
-function addTransactions(rows, source) {
-  const existing = new Set(state.transactions.map(t => t.id));
-  const seen = {};
-  let added = 0, dup = 0;
+function rawKey(r) { return r.date + "|" + r.amount.toFixed(2) + "|r" + hashStr(Object.keys(r.raw).sort().map(k => k + "=" + normText(r.raw[k])).join("|")); }
+function hashStr(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+
+/* ---------- Angezeigte Informationen je Importformat ---------- */
+const CAMT_FIELDS = ["Buchungsinfo", "Gegenpartei", "Mitteilung", "Zusatzinfo", "Gegenpartei-Adresse", "Gegenpartei-IBAN", "Referenz", "Buchungscode", "Valuta"];
+function ensureFormat(id, label, fields, display, overwriteDisplay) {
+  const f = state.formats[id];
+  if (!f) state.formats[id] = { label, fields: [...fields], display: [...display] };
+  else {
+    fields.forEach(x => { if (!f.fields.includes(x)) f.fields.push(x); });
+    if (overwriteDisplay) f.display = [...display];
+  }
+}
+function buildDesc(raw, fmtId) {
+  const f = state.formats[fmtId];
+  if (!raw || !f) return "";
+  return f.display.map(n => raw[n]).filter(Boolean).join(" · ").replace(/\s+/g, " ").trim();
+}
+function applyDisplay(fmtId) {
+  let n = 0;
+  for (const t of state.transactions) {
+    if (t.fmt !== fmtId || !t.raw) continue;
+    t.desc = buildDesc(t.raw, fmtId);
+    if (!t.manual) t.category = categorize(t.desc, t.amount, t.account);
+    n++;
+  }
+  save();
+  return n;
+}
+
+function addTransactions(rows, source, accountId) {
+  accountId ||= state.accounts[0].id;
+  const byId = new Map(state.transactions.map(t => [t.id, t]));
+  const seen = {}, seenLegacy = {};
+  let added = 0, dup = 0, upgraded = 0, moved = 0;
+  // bereits vorhandene Buchung dem gewählten Konto zuordnen (z. B. nach einem Update erneut importiert)
+  const assign = t => {
+    if (t.account === accountId) return;
+    t.account = accountId; moved++;
+    if (!t.manual) t.category = categorize(t.desc, t.amount, t.account);
+  };
   for (const r of rows) {
-    const k = txKey(r);
-    seen[k] = (seen[k] || 0) + 1;
+    // Beispieldaten & ältere Quellen ohne Rohdaten
+    if (!r.raw) { r.raw = { "Text": r.desc }; r.fmt ||= "manual"; ensureFormat("manual", "Beispieldaten / ohne Spalten", ["Text"], ["Text"]); }
+    const desc = buildDesc(r.raw, r.fmt);
+    const k = rawKey(r); seen[k] = (seen[k] || 0) + 1;
     const id = k + "#" + seen[k];
-    if (existing.has(id)) { dup++; continue; }
-    state.transactions.push({ id, date: r.date, amount: Math.round(r.amount * 100) / 100, desc: r.desc,
-                              category: categorize(r.desc, r.amount), manual: false, source });
+    const lk = txKey({ ...r, desc: r.legacyDesc ?? desc }); seenLegacy[lk] = (seenLegacy[lk] || 0) + 1;
+    const legacyId = lk + "#" + seenLegacy[lk];
+    if (byId.has(id)) { const ex = byId.get(id); if (ex !== true) assign(ex); dup++; continue; }
+    const old = byId.get(legacyId);
+    if (old) {
+      // früher importierte Buchung: fehlende Rohdaten ergänzen
+      if (!old.raw) {
+        old.raw = r.raw; old.fmt = r.fmt; old.desc = desc; old.account = accountId;
+        if (!old.manual) old.category = categorize(desc, old.amount, accountId);
+        upgraded++;
+      } else { assign(old); dup++; }
+      continue;
+    }
+    state.transactions.push({ id, date: r.date, amount: Math.round(r.amount * 100) / 100, desc, raw: r.raw, fmt: r.fmt,
+                              account: accountId, category: categorize(desc, r.amount, accountId), manual: false, source });
+    byId.set(id, true);
     added++;
   }
   state.transactions.sort((a, b) => b.date.localeCompare(a.date));
   save();
-  logImport(source, `${added} Buchungen importiert${dup ? `, ${dup} Duplikate übersprungen` : ""}.`, added === 0 && dup === 0);
+  logImport(source, `${accountOf(accountId).name}: ${added} Buchungen importiert` + (upgraded ? `, ${upgraded} bestehende um alle Informationen ergänzt` : "") +
+    (dup ? `, ${dup} Duplikate übersprungen` : "") + (moved ? `, davon ${moved} neu diesem Konto zugeordnet` : "") + ".", added === 0 && dup === 0 && upgraded === 0);
 }
 function logImport(name, msg, warn) {
   $("importLog").insertAdjacentHTML("afterbegin", `<div style="padding:4px 0">${warn ? "⚠️" : "✅"} <b>${esc(name)}</b>: ${esc(msg)}</div>`);
@@ -1093,7 +1301,8 @@ function renderPeriodSel() {
 
 function renderOverview() {
   const f = periodFilter();
-  const txs = state.transactions.filter(f);
+  const accF = $("periodAcc").value;
+  const txs = state.transactions.filter(t => f(t) && (!accF || t.account === accF));
   const months = monthRange(txs);
   const nMonths = Math.max(months.length, 1);
   let income = 0, expense = 0;
@@ -1242,12 +1451,15 @@ function renderTxFilters() {
   const cat = $("txCat").value, mon = $("txMonth").value;
   $("txCat").innerHTML = catOptions(cat, true);
   $("txCat").value = cat;
-  $("txMonth").innerHTML = `<option value="">Alle Monate</option>` + [...allMonths()].reverse().map(m => `<option value="${m}">${monthLabel(m)}</option>`).join("");
+  const yrs = [...new Set(allMonths().map(m => m.slice(0, 4)))].sort().reverse();
+  $("txMonth").innerHTML = `<option value="">Alle Monate</option>` +
+    (yrs.length ? `<optgroup label="Jahre">${yrs.map(y => `<option value="${y}">Jahr ${y}</option>`).join("")}</optgroup>` : "") +
+    `<optgroup label="Monate">` + [...allMonths()].reverse().map(m => `<option value="${m}">${monthLabel(m)}</option>`).join("") + `</optgroup>`;
   $("txMonth").value = mon;
 }
 function renderTx() {
-  const q = normText($("txSearch").value), cat = $("txCat").value, mon = $("txMonth").value, sign = $("txSign").value;
-  const list = state.transactions.filter(t =>
+  const q = normText($("txSearch").value), cat = $("txCat").value, mon = $("txMonth").value, sign = $("txSign").value, acc = $("txAcc").value;
+  const list = state.transactions.filter(t => (!acc || t.account === acc) &&
     (!q || normText(t.desc).includes(q) || fmtCHF(t.amount).includes(q)) && (!cat || t.category === cat) &&
     (!mon || t.date.startsWith(mon)) && (!sign || (sign === "neg" ? t.amount < 0 : t.amount > 0)));
   const sum = list.reduce((a, t) => a + t.amount, 0);
@@ -1256,11 +1468,11 @@ function renderTx() {
   $("txBody").innerHTML = shown.length ? shown.map(t => `
     <tr data-id="${esc(t.id)}">
       <td style="white-space:nowrap">${fmtDate(t.date)}</td>
-      <td class="desc">${esc(t.desc) || '<span class="muted">(ohne Text)</span>'}</td>
+      <td class="desc">${esc(t.desc) || '<span class="muted">(ohne Text)</span>'}${t.raw ? `<button class="more" title="Alle importierten Informationen">${expanded.has(t.id) ? "weniger ▴" : "alle Infos ▾"}</button>` : ""}</td>
       <td class="num ${t.amount < 0 ? "neg" : "pos"}">${t.amount < 0 ? "−" : "+"} ${fmtCHF(Math.abs(t.amount))}</td>
-      <td><select class="txcat">${catOptions(t.category)}</select> ${t.manual ? '<span class="pill" title="Manuell zugewiesen">manuell</span>' : ""}</td>
+      <td><select class="txcat">${catOptions(t.category)}</select> ${t.manual ? '<span class="pill" title="Manuell zugewiesen">manuell</span>' : ""}${state.accounts.length > 1 ? ` <span class="pill">${esc(accountOf(t.account).name)}</span>` : ""}</td>
       <td><button class="icon del" title="Buchung löschen">✕</button></td>
-    </tr>`).join("") + (list.length > 1000 ? `<tr><td colspan="5" class="muted">… ${list.length - 1000} weitere – bitte Filter verwenden.</td></tr>` : "")
+    </tr>${expanded.has(t.id) && t.raw ? `<tr class="details"><td colspan="5"><div class="kv">${Object.entries(t.raw).map(([k, v]) => `<b>${esc(k)}</b><span>${esc(v)}</span>`).join("")}</div></td></tr>` : ""}`).join("") + (list.length > 1000 ? `<tr><td colspan="5" class="muted">… ${list.length - 1000} weitere – bitte Filter verwenden.</td></tr>` : "")
     : `<tr><td colspan="5" class="empty">Keine Buchungen gefunden.</td></tr>`;
 }
 $("txBody").addEventListener("change", e => {
@@ -1271,12 +1483,18 @@ $("txBody").addEventListener("change", e => {
   askRule(t);
   renderAll();
 });
+const expanded = new Set();
 $("txBody").addEventListener("click", e => {
+  if (e.target.classList.contains("more")) {
+    const id = e.target.closest("tr").dataset.id;
+    expanded.has(id) ? expanded.delete(id) : expanded.add(id);
+    renderTx(); return;
+  }
   if (!e.target.classList.contains("del")) return;
   const id = e.target.closest("tr").dataset.id;
   state.transactions = state.transactions.filter(x => x.id !== id); save(); renderAll();
 });
-["txSearch", "txCat", "txMonth", "txSign"].forEach(id => $(id).addEventListener("input", renderTx));
+["txSearch", "txCat", "txMonth", "txSign", "txAcc"].forEach(id => $(id).addEventListener("input", renderTx));
 
 function askRule(t) {
   const dlg = $("ruleDlg");
@@ -1340,7 +1558,7 @@ $("catBody").addEventListener("click", e => {
   if (!confirm(`Kategorie „${c.name}" löschen? Zugehörige Regeln werden entfernt und Buchungen neu kategorisiert.`)) return;
   state.categories.splice(i, 1);
   state.rules = state.rules.filter(r => r.cat !== c.name);
-  state.transactions.forEach(t => { if (t.category === c.name) { t.manual = false; t.category = categorize(t.desc, t.amount); } });
+  state.transactions.forEach(t => { if (t.category === c.name) { t.manual = false; t.category = categorize(t.desc, t.amount, t.account); } });
   save(); renderAll();
 });
 $("addCat").onclick = () => {
@@ -1394,7 +1612,7 @@ $("importJson").addEventListener("change", async e => {
     const s = JSON.parse(await f.text());
     if (!Array.isArray(s.transactions)) throw new Error("keine gültige Sicherung");
     if (!confirm(`Sicherung mit ${s.transactions.length} Buchungen laden? Aktuelle Daten werden ersetzt.`)) return;
-    state = { ...freshState(), ...s }; save(); renderAll(); toast("Sicherung wiederhergestellt");
+    state = migrateAccounts({ ...freshState(), ...s, formats: s.formats || {}, mappings: s.mappings || {} }); save(); renderAll(); toast("Sicherung wiederhergestellt");
   } catch (err) { toast("Fehler: " + err.message); }
   e.target.value = "";
 });
@@ -1429,7 +1647,7 @@ $("demoData").onclick = () => {
     if (m === 7) rows.push({ date: day(3), amount: -980, desc: "Booking.com Hotel Lissabon" });
     if (m === 4) rows.push({ date: day(30), amount: -3200, desc: "Steuerverwaltung Basel-Stadt Steuern" });
   }
-  addTransactions(rows, "Beispieldaten"); renderAll(); switchTab("overview");
+  addTransactions(rows, "Beispieldaten", (state.accounts.find(a => a.role === "haupt") || state.accounts[0]).id); renderAll(); switchTab("overview");
 };
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -1443,10 +1661,209 @@ function switchTab(id) {
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
 $("periodSel").addEventListener("change", renderOverview);
+$("periodAcc").addEventListener("change", renderOverview);
 window.addEventListener("resize", () => { clearTimeout(window._rz); window._rz = setTimeout(renderOverview, 150); });
 
+/* ===================================================================
+   Konten
+   =================================================================== */
+function lastAccount() {
+  const l = localStorage.getItem("finanzuebersicht_lastacc");
+  return state.accounts.some(a => a.id === l) ? l : state.accounts[0].id;
+}
+function accountOptions(sel) {
+  return state.accounts.map(a => `<option value="${esc(a.id)}" ${a.id === sel ? "selected" : ""}>${esc(a.name)}</option>`).join("");
+}
+function rowsAccountHint() { return state.formats.camt?.account; }
+function chooseAccount(fileName, preselect, count) {
+  return new Promise(resolve => {
+    const dlg = $("accDlg");
+    const sel = state.accounts.some(a => a.id === preselect) ? preselect : lastAccount();
+    $("accDlgFile").textContent = fileName;
+    $("accDlgCount").textContent = `${count} Buchungen erkannt`;
+    $("accDlgList").innerHTML = state.accounts.map(a => `
+      <label style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--border);border-radius:8px;cursor:pointer">
+        <input type="radio" name="accpick" value="${esc(a.id)}" ${a.id === sel ? "checked" : ""} style="margin-top:3px">
+        <span><b>${esc(a.name)}</b><br><span class="muted" style="font-size:12px">${ROLE_LABEL[a.role]}</span></span>
+      </label>`).join("");
+    let finished = false;
+    const finish = v => { if (finished) return; finished = true; dlg.close(); if (v) localStorage.setItem("finanzuebersicht_lastacc", v); resolve(v); };
+    $("accDlgOk").onclick = () => finish(dlg.querySelector("input[name=accpick]:checked")?.value || null);
+    $("accDlgCancel").onclick = () => finish(null);
+    dlg.oncancel = () => finish(null);
+    dlg.showModal();
+  });
+}
+function renderAccounts() {
+  const counts = {};
+  state.transactions.forEach(t => counts[t.account] = (counts[t.account] || 0) + 1);
+  $("accBody").innerHTML = state.accounts.map((a, i) => `
+    <tr data-i="${i}">
+      <td><input type="text" class="accname" value="${esc(a.name)}" style="width:100%"></td>
+      <td><select class="accrole"><option value="haupt" ${a.role === "haupt" ? "selected" : ""}>Gehaltskonto – Eingänge = Einnahmen</option><option value="zweit" ${a.role === "zweit" ? "selected" : ""}>Weiteres Konto – Eingänge neutral</option></select></td>
+      <td class="num">${counts[a.id] || 0}</td>
+      <td>${state.accounts.length > 1 && !counts[a.id] ? '<button class="icon accdel" title="Konto löschen">✕</button>' : ""}</td>
+    </tr>`).join("");
+  // Zuordnung je importierter Datei
+  const files = {};
+  state.transactions.forEach(t => { const k = t.source || "(unbekannt)"; files[k] ||= { n: 0, acc: {} }; files[k].n++; files[k].acc[t.account] = (files[k].acc[t.account] || 0) + 1; });
+  const entries = Object.entries(files).sort((a, b) => a[0].localeCompare(b[0]));
+  $("srcBody").innerHTML = entries.map(([name, f]) => {
+    const accs = Object.keys(f.acc), cur = accs.length === 1 ? accs[0] : "";
+    return `<tr data-src="${esc(name)}"><td>${esc(name)}</td><td class="num">${f.n}</td>
+      <td><select class="srcacc">${cur ? "" : '<option value="" selected>– gemischt –</option>'}${accountOptions(cur)}</select></td></tr>`;
+  }).join("") || `<tr><td colspan="3" class="muted">Noch keine Importe.</td></tr>`;
+  // Filter-Auswahl
+  for (const id of ["periodAcc", "txAcc", "tblAcc"]) {
+    const el = $(id), v = el.value;
+    el.innerHTML = `<option value="">Alle Konten</option>` + accountOptions(v);
+    el.value = state.accounts.some(a => a.id === v) ? v : "";
+    el.style.display = state.accounts.length > 1 ? "" : "none";
+  }
+}
+$("accBody").addEventListener("change", e => {
+  const a = state.accounts[+e.target.closest("tr").dataset.i];
+  if (e.target.classList.contains("accname")) { const n = e.target.value.trim(); if (n) a.name = n; save(); renderAll(); return; }
+  if (e.target.classList.contains("accrole")) {
+    a.role = e.target.value;
+    const n = recategorizeAll();
+    toast(`${n} Buchungen neu zugeordnet`); renderAll();
+  }
+});
+$("accBody").addEventListener("click", e => {
+  if (!e.target.classList.contains("accdel")) return;
+  state.accounts.splice(+e.target.closest("tr").dataset.i, 1); save(); renderAll();
+});
+$("addAcc").onclick = () => {
+  const name = $("newAccName").value.trim();
+  if (!name) return toast("Bitte einen Namen eingeben");
+  state.accounts.push({ id: "k" + Date.now().toString(36), name, role: $("newAccRole").value });
+  $("newAccName").value = ""; save(); renderAll();
+};
+$("srcBody").addEventListener("change", e => {
+  if (!e.target.classList.contains("srcacc") || !e.target.value) return;
+  const src = e.target.closest("tr").dataset.src, acc = e.target.value;
+  let n = 0;
+  state.transactions.forEach(t => {
+    if ((t.source || "(unbekannt)") !== src) return;
+    t.account = acc; n++;
+    if (!t.manual) t.category = categorize(t.desc, t.amount, t.account);
+  });
+  save(); renderAll(); toast(`${n} Buchungen „${accountOf(acc).name}“ zugeordnet`);
+});
+
+function renderDisplayFormats() {
+  const host = $("displayFormats");
+  const counts = {};
+  state.transactions.forEach(t => { if (t.raw) counts[t.fmt] = (counts[t.fmt] || 0) + 1; });
+  const legacy = state.transactions.filter(t => !t.raw).length;
+  const ids = Object.keys(state.formats).filter(id => counts[id]);
+  let html = ids.map(id => {
+    const f = state.formats[id];
+    const txs = state.transactions.filter(t => t.fmt === id && t.raw);
+    const sample = {};
+    for (const t of txs) { for (const k of f.fields) if (!sample[k] && t.raw[k]) sample[k] = t.raw[k]; }
+    const fields = f.fields.filter(k => sample[k]);   // nur Spalten, die tatsächlich Inhalt haben
+    return `<div class="fmtbox" data-fmt="${esc(id)}">
+      <h3>${esc(f.label)} <span class="pill">${counts[id]} Buchungen</span></h3>
+      <div class="fieldlist">${fields.map(k => `<label><input type="checkbox" value="${esc(k)}" ${f.display.includes(k) ? "checked" : ""}>
+        <span>${esc(k)}<br><span class="sample">${esc(sample[k])}</span></span></label>`).join("")}</div>
+      <div class="fmtpreview"><b>Vorschau:</b>${txs.slice(0, 3).map(t => `<div>${esc(buildDesc(t.raw, id)) || "(leer)"}</div>`).join("")}</div>
+    </div>`;
+  }).join("");
+  if (legacy) html += `<p class="muted">ℹ️ ${legacy} Buchungen wurden mit einer älteren Version importiert und enthalten nur den damaligen Text. Importiere die gleichen Kontoauszüge einfach noch einmal – die App ergänzt dann alle Informationen, ohne doppelte Buchungen anzulegen. Deine manuell gesetzten Kategorien bleiben erhalten.</p>`;
+  host.innerHTML = html || `<div class="empty">Noch keine importierten Buchungen.</div>`;
+}
+$("displayFormats").addEventListener("change", e => {
+  const box = e.target.closest(".fmtbox"); if (!box) return;
+  const id = box.dataset.fmt, f = state.formats[id];
+  const checked = new Set([...box.querySelectorAll("input:checked")].map(x => x.value));
+  f.display = f.fields.filter(k => checked.has(k));
+  const n = applyDisplay(id);
+  renderAll();
+  toast(`Text von ${n} Buchungen aktualisiert`);
+});
+$("txDisplayBtn").onclick = () => { switchTab("import"); $("displayCard").scrollIntoView({ behavior: "smooth" }); };
+
+/* ===================================================================
+   Monate & Jahre: Ausgaben pro Kategorie
+   =================================================================== */
+let tblData = null;
+function renderTable() {
+  const view = $("tblView").value, accF = $("tblAcc").value;
+  const years = [...new Set(allMonths().map(m => m.slice(0, 4)))].sort();
+  const ysel = $("tblYear"), prevY = ysel.value;
+  ysel.innerHTML = [...years].reverse().map(y => `<option>${y}</option>`).join("");
+  ysel.value = years.includes(prevY) ? prevY : (years[years.length - 1] || "");
+  ysel.style.display = view === "month" ? "" : "none";
+  const host = $("tblHost");
+  if (!years.length) { host.innerHTML = `<div class="empty">Noch keine Daten.</div>`; tblData = null; return; }
+
+  const year = ysel.value;
+  const cols = view === "month" ? Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`) : years;
+  const colLabel = c => view === "month" ? MONTHS[+c.slice(5) - 1] : c;
+  const colOf = t => view === "month" ? t.date.slice(0, 7) : t.date.slice(0, 4);
+  const exp = {}, inc = {}, expTot = {};
+  cols.forEach(c => { inc[c] = 0; expTot[c] = 0; });
+  const monthsWithData = new Set();
+  for (const t of state.transactions) {
+    if (accF && t.account !== accF) continue;
+    const c = colOf(t);
+    if (!(c in inc)) continue;
+    const kind = catKind(t.category);
+    if (kind === "neutral") continue;
+    monthsWithData.add(t.date.slice(0, 7));
+    if (kind === "einnahme") inc[c] += t.amount;
+    else { exp[t.category] ||= {}; exp[t.category][c] = (exp[t.category][c] || 0) - t.amount; expTot[c] -= t.amount; }
+  }
+  const nMonths = Math.max(monthsWithData.size, 1);
+  const sum = o => cols.reduce((a, c) => a + (o[c] || 0), 0);
+  const cats = Object.keys(exp).map(k => [k, sum(exp[k])]).filter(([, v]) => Math.abs(v) >= 0.005).sort((a, b) => b[1] - a[1]);
+  const max = Math.max(...cats.flatMap(([k]) => cols.map(c => exp[k][c] || 0)), 1);
+  const showInc = $("tblIncome").checked;
+  const fmt = v => fmtCHF(v, 0);
+  const cell = (v, cat, col, shade) => {
+    if (!v || Math.abs(v) < 0.005) return `<td class="z">–</td>`;
+    const pct = shade ? Math.round(Math.max(0, Math.min(1, v / max)) * 42) : 0;
+    const bg = pct ? ` style="background:color-mix(in srgb, var(--series-2) ${pct}%, transparent)"` : "";
+    return `<td class="v"${bg} data-cat="${esc(cat)}" data-col="${col}" title="${esc(cat || "Alle Ausgaben")} · ${view === "month" ? monthLabel(col) : col}: ${fmtMoney(v)}">${fmt(v)}</td>`;
+  };
+  const avgLabel = view === "month" ? "Ø Monat" : "Ø Monat";
+  let html = `<table class="mt"><thead><tr><th>Kategorie</th><th class="tot">Total</th><th class="avg">${avgLabel}</th>${cols.map((c, i) => `<th${i === 0 ? ' class="first"' : ""}>${colLabel(c)}</th>`).join("")}</tr></thead><tbody>`;
+  html += cats.map(([k, tot]) => `<tr><td title="${esc(k)}">${esc(k)}</td><td class="tot v" data-cat="${esc(k)}" data-col="${view === "month" ? year : ""}">${fmt(tot)}</td><td class="avg">${fmt(tot / nMonths)}</td>${cols.map(c => cell(exp[k][c] || 0, k, c, true)).join("")}</tr>`).join("");
+  const expAll = sum(expTot), incAll = sum(inc);
+  html += `<tr class="sum"><td>Ausgaben gesamt</td><td class="tot">${fmt(expAll)}</td><td class="avg">${fmt(expAll / nMonths)}</td>${cols.map(c => cell(expTot[c], "", c, false)).join("")}</tr>`;
+  if (showInc) {
+    html += `<tr class="inc"><td>Einnahmen</td><td class="tot">${fmt(incAll)}</td><td class="avg">${fmt(incAll / nMonths)}</td>${cols.map(c => `<td style="text-align:right">${inc[c] ? fmt(inc[c]) : "–"}</td>`).join("")}</tr>`;
+    html += `<tr class="inc"><td>Saldo</td><td class="tot" style="color:${incAll - expAll < 0 ? "var(--critical)" : "var(--good)"}">${incAll - expAll >= 0 ? "+" : "−"}${fmt(Math.abs(incAll - expAll))}</td><td class="avg">${fmt((incAll - expAll) / nMonths)}</td>${cols.map(c => { const d = inc[c] - expTot[c]; return `<td style="text-align:right;color:${d < 0 ? "var(--critical)" : d > 0 ? "var(--good)" : "inherit"}">${(inc[c] || expTot[c]) ? (d >= 0 ? "+" : "−") + fmt(Math.abs(d)) : "–"}</td>`; }).join("")}</tr>`;
+  }
+  html += `</tbody></table>`;
+  if (!cats.length) html = `<div class="empty">Keine Ausgaben in diesem Zeitraum.</div>`;
+  host.innerHTML = html;
+  tblData = { cols, colLabel, cats, exp, expTot, inc, nMonths, view, year };
+}
+$("tblHost").addEventListener("click", e => {
+  const td = e.target.closest("td.v"); if (!td) return;
+  $("txCat").value = td.dataset.cat || "";
+  $("txMonth").value = td.dataset.col || "";
+  $("txSearch").value = ""; $("txSign").value = "";
+  $("txAcc").value = $("tblAcc").value;
+  switchTab("tx"); renderTx();
+});
+["tblView", "tblYear", "tblAcc", "tblIncome"].forEach(id => $(id).addEventListener("change", renderTable));
+$("tblCsv").onclick = () => {
+  if (!tblData) return;
+  const d = tblData, n = v => (v || 0).toFixed(2);
+  const lines = [["Kategorie", ...d.cols.map(d.colLabel), "Total", "Ø Monat"].join(";")];
+  d.cats.forEach(([k, tot]) => lines.push([k, ...d.cols.map(c => n(d.exp[k][c])), n(tot), n(tot / d.nMonths)].join(";")));
+  const et = d.cols.reduce((a, c) => a + d.expTot[c], 0), it = d.cols.reduce((a, c) => a + d.inc[c], 0);
+  lines.push(["Ausgaben gesamt", ...d.cols.map(c => n(d.expTot[c])), n(et), n(et / d.nMonths)].join(";"));
+  lines.push(["Einnahmen", ...d.cols.map(c => n(d.inc[c])), n(it), n(it / d.nMonths)].join(";"));
+  download(`ausgaben-${d.view === "month" ? d.year : "jahre"}.csv`, "\uFEFF" + lines.join("\r\n"), "text/csv");
+};
+
 function renderAll() {
-  renderPeriodSel(); renderTxFilters(); renderOverview(); renderTx(); renderRules();
+  renderAccounts(); renderPeriodSel(); renderTxFilters(); renderOverview(); renderTable(); renderTx(); renderRules(); renderDisplayFormats();
   const kb = Math.round(new Blob([JSON.stringify(state)]).size / 1024);
   $("storeInfo").textContent = `${state.transactions.length} Buchungen gespeichert (${kb} KB) · ${state.rules.filter(r => r.custom).length} eigene Regeln`;
   if (!state.transactions.length && document.querySelector(".panel.active").id === "overview") {

@@ -1,7 +1,7 @@
 /* Service Worker: macht die App offline-fähig und nimmt auf Android
    Dateien entgegen, die aus anderen Apps (z. B. MEGA) geteilt werden.
    Er sendet keinerlei Daten irgendwohin. */
-const VERSION = "finanzen-v2";
+const VERSION = "finanzen-v5";
 const APP_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", event => {
